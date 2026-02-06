@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block page_title %}Work Assign & Zones{% endblock %}
+{% block page_subtitle %}Define geofenced workspaces and bind workers to them.{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card glass-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-map-fill me-2"></i>Workspace Map</span>
+        <div class="d-flex align-items-center gap-2">
+          <small class="text-muted">Draw polygon → JSON auto-filled on the right</small>
+          <button id="locateBtn" type="button" class="btn btn-sm btn-outline-primary">📍 My Location</button>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div id="map" style="height: 460px; width: 100%; border-radius: 0 0 1rem 1rem; overflow: hidden;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card glass-card mb-3">
+      <div class="card-header">
+        <i class="bi bi-vector-pen me-2"></i>Create Zone
+      </div>
+      <div class="card-body">
+        <div class="mb-2">
+          <label class="form-label">Zone Name</label>
+          <input class="form-control" name="name" id="zoneName" placeholder="Example: Block-A North">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Polygon JSON</label>
+          <textarea class="form-control font-monospace" id="zoneJson" rows="5"
+                    placeholder='[[lat, lon], [lat, lon], ...]'></textarea>
+        </div>
+        <button type="button" class="btn btn-primary w-100" onclick="saveZone()">
+          <i class="bi bi-save me-1"></i>Save Zone
+        </button>
+      </div>
+    </div>
+
+    <div class="card glass-card">
+      <div class="card-header">
+        <i class="bi bi-link-45deg me-2"></i>Assign Worker → Zone
+      </div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('assign_worker') }}" class="row g-2">
+          <div class="col-12">
+            <label class="form-label small">Worker</label>
+            <select name="worker_id" class="form-select">
+              {% for w in workers %}
+              <option value="{{ w.id }}">{{ w.name }} ({{ w.device_id }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small">Zone</label>
+            <select name="zone_id" class="form-select">
+              {% for z in zones %}
+              <option value="{{ z.id }}">{{ z.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <button class="btn btn-success w-100" type="submit">
+              <i class="bi bi-check2-circle me-1"></i>Assign
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-2">
+  <div class="col-md-6">
+    <div class="card glass-card">
+      <div class="card-header">
+        <i class="bi bi-bounding-box-circles me-2"></i>Zones
+      </div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+          {% for z in zones %}
+          <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+            <span>{{ z.name }}</span>
+            <span class="badge bg-primary-subtle text-primary">ID {{ z.id }}</span>
+          </li>
+          {% else %}
+          <li class="list-group-item bg-transparent text-muted fst-italic">
+            No zones defined yet.
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card glass-card">
+      <div class="card-header">
+        <i class="bi bi-person-gear me-2"></i>Assignments
+      </div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+          {% for a in assignments %}
+          <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center">
+            <span>{{ Worker.query.get(a.worker_id).name }}</span>
+            <span class="badge bg-info-subtle text-info">Zone {{ a.zone_id }}</span>
+          </li>
+          {% else %}
+          <li class="list-group-item bg-transparent text-muted fst-italic">
+            No worker assignments yet.
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA2uv10TbhAK6qchm32afELS_6Bqwza89A&libraries=drawing"></script>
+<script>
+function initMap() {
+  const center = { lat: 11.0, lng: 77.0 };
+  const map = new google.maps.Map(document.getElementById("map"), {
+    zoom: 17,
+    center: center,
+    mapId: "DEMO_MAP_ID"
+  });
+
+  const drawingManager = new google.maps.drawing.DrawingManager({
+    drawingMode: google.maps.drawing.OverlayType.POLYGON,
+    drawingControl: true,
+    drawingControlOptions: {
+      position: google.maps.ControlPosition.TOP_CENTER,
+      drawingModes: ["polygon"],
+    },
+  });
+  drawingManager.setMap(map);
+
+  // expose map instance for the locate control
+  window._wg_map = map;
+
+  // locate button handler (uses browser geolocation)
+  const locateBtn = document.getElementById('locateBtn');
+  let locationMarker = null;
+  let accuracyCircle = null;
+  function showCurrentLocation() {
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported by your browser.');
+      return;
+    }
+
+    locateBtn.disabled = true;
+    locateBtn.textContent = 'Locating...';
+
+    navigator.geolocation.getCurrentPosition(function(pos) {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const accuracy = pos.coords.accuracy || 30;
+      const latLng = { lat: lat, lng: lng };
+
+      if (locationMarker) locationMarker.setMap(null);
+      if (accuracyCircle) accuracyCircle.setMap(null);
+
+      locationMarker = new google.maps.Marker({
+        position: latLng,
+        map: map,
+        title: 'You are here',
+        optimized: false
+      });
+
+      accuracyCircle = new google.maps.Circle({
+        strokeColor: '#1976d2',
+        strokeOpacity: 0.5,
+        strokeWeight: 1,
+        fillColor: '#1976d2',
+        fillOpacity: 0.15,
+        map: map,
+        center: latLng,
+        radius: accuracy
+      });
+
+      map.panTo(latLng);
+      map.setZoom(18);
+
+      locateBtn.disabled = false;
+      locateBtn.textContent = '📍 My Location';
+    }, function(err) {
+      locateBtn.disabled = false;
+      locateBtn.textContent = '📍 My Location';
+      if (err.code === 1) {
+        alert('Permission denied. Allow location access to use this feature.');
+      } else {
+        alert('Unable to retrieve your location.');
+      }
+      console.error(err);
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+  }
+
+  locateBtn.addEventListener('click', showCurrentLocation);
+
+  google.maps.event.addListener(drawingManager, "overlaycomplete", function(e) {
+    if (e.type === "polygon") {
+      const path = e.overlay.getPath();
+      const coords = [];
+      for (let i = 0; i < path.getLength(); i++) {
+        const p = path.getAt(i);
+        coords.push([p.lat(), p.lng()]);
+      }
+      document.getElementById("zoneJson").value = JSON.stringify(coords);
+    }
+  });
+}
+
+function saveZone() {
+  const name = document.getElementById("zoneName").value || "Zone";
+  const jsonText = document.getElementById("zoneJson").value;
+  let polygon;
+  try {
+    polygon = JSON.parse(jsonText);
+  } catch (e) {
+    alert("Invalid JSON format");
+    return;
+  }
+
+  fetch("/api/save_zone", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({name: name, polygon: polygon})
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.ok) location.reload();
+    else alert("Error saving zone");
+  });
+}
+
+window.onload = initMap;
+</script>
+{% endblock %}

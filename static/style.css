@@ -1,0 +1,222 @@
+/* -----------------------------------------------------
+   GLOBAL — White Theme
+----------------------------------------------------- */
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: "Inter", "Segoe UI", sans-serif;
+    background: #ffffff !important; /* PURE WHITE */
+    color: #111 !important;         /* DARK TEXT */
+}
+
+/* -----------------------------------------------------
+   LAYOUT: Sidebar + Content
+----------------------------------------------------- */
+
+.layout {
+    display: flex;
+    height: 100vh;
+}
+
+/* Sidebar (left menu) */
+.sidebar {
+    width: 240px;
+    background: #f7f7f7 !important;     /* Light grey */
+    border-right: 1px solid #e5e5e5;
+    padding-top: 20px;
+}
+
+.sidebar h2 {
+    text-align: center;
+    color: #111 !important;
+    margin-bottom: 20px;
+}
+
+.sidebar a {
+    display: block;
+    padding: 12px 20px;
+    margin: 6px 10px;
+    text-decoration: none;
+    color: #333 !important;
+    font-size: 15px;
+    border-radius: 8px;
+}
+
+.sidebar a:hover {
+    background: #e6e6e6;
+}
+
+.sidebar a.active {
+    background: #0d6efd !important; /* Blue */
+    color: white !important;
+}
+
+/* Content area */
+.content {
+    flex: 1;
+    padding: 25px;
+    overflow-y: auto;
+}
+
+h1, h2, h3, h4 {
+    color: #111 !important;
+    margin-bottom: 12px;
+}
+
+/* -----------------------------------------------------
+   CARDS (Dashboard / Stats)
+----------------------------------------------------- */
+
+.card {
+    background: #ffffff !important;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 7px rgba(0,0,0,0.05);
+    margin-bottom: 20px;
+}
+
+.card h2 {
+    margin-top: 0;
+}
+
+/* Grid for dashboard */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.grid-wide {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 18px;
+}
+
+/* -----------------------------------------------------
+   TABLES
+----------------------------------------------------- */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+table th {
+    background: #f0f0f0;
+    padding: 10px;
+    color: #111 !important;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+table td {
+    padding: 9px;
+    border-bottom: 1px solid #eee;
+    color: #111;
+}
+
+/* -----------------------------------------------------
+   STATUS PILLS
+----------------------------------------------------- */
+
+.pill-ok {
+    background: #28a745 !important; /* Green */
+    color: #fff !important;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+.pill-warn {
+    background: #ffc107 !important; /* Yellow */
+    color: #000 !important;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+.pill-bad {
+    background: #dc3545 !important; /* Red */
+    color: #fff !important;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+/* -----------------------------------------------------
+   CHART CONTAINERS (white charts)
+----------------------------------------------------- */
+
+.chart-box {
+    background: #ffffff !important;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 7px rgba(0,0,0,0.05);
+    margin-bottom: 20px;
+}
+
+/* -----------------------------------------------------
+   BUTTONS
+----------------------------------------------------- */
+
+.btn {
+    background: #0d6efd;
+    color: white !important;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.btn:hover {
+    background: #0b5ed7;
+}
+
+/* Alerts */
+.alert {
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+}
+
+.alert-green { background: #d4edda; color: #155724; }
+.alert-red   { background: #f8d7da; color: #721c24; }
+
+/* -----------------------------------------------------
+   FORMS
+----------------------------------------------------- */
+
+input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    margin-bottom: 12px;
+}
+
+/* -----------------------------------------------------
+   MAP CONTAINER
+----------------------------------------------------- */
+
+.map-box {
+    height: 450px;
+    width: 100%;
+    background: #eaeaea;
+    border-radius: 12px;
+    border: 1px solid #ccc;
+}
+
+/* Smooth fade-in */
+.fade {
+    animation: fadeIn 0.4s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to   { opacity: 1; transform: translateY(0); }
+}

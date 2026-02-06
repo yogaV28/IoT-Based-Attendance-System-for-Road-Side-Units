@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Chart.js + Leaflet for graphs + map -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+  crossorigin=""
+/>
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""
+></script>
+
+<style>
+  .grid {
+      display: grid;
+      grid-template-columns: 2fr 2fr;
+      gap: 20px;
+  }
+  .grid-wide {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 20px;
+      margin-top: 20px;
+  }
+  @media (max-width: 900px) {
+      .grid, .grid-wide {
+          grid-template-columns: 1fr;
+      }
+  }
+  .card {
+      background: #252525;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 0 0 1px #333;
+  }
+  .card h2 {
+      margin-top: 0;
+  }
+  #attendanceChart, #sosChart {
+      width: 100%;
+      height: 260px;
+  }
+  #map {
+      width: 100%;
+      height: 320px;
+      border-radius: 8px;
+  }
+  table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+  }
+  th, td {
+      padding: 8px;
+      border-bottom: 1px solid #444;
+      text-align: left;
+  }
+  th {
+      background: #303030;
+  }
+  tr:hover {
+      background: #2d2d2d;
+  }
+  .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+  }
+  .pill-ok { background:#166534; }
+  .pill-warn { background:#92400e; }
+  .pill-bad { background:#7f1d1d; }
+</style>
+
+<h1>Statistics</h1>
+<p>Per-worker attendance, health, location & alerts overview.</p>
+
+<div class="grid">
+  <div class="card">
+      <h2>Summary</h2>
+      <ul>
+          <li>Total Workers: {{ total_workers }}</li>
+          <li>Total Zones: {{ total_zones }}</li>
+          <li>Total Attendance Records: {{ total_attendance }}</li>
+          <li>Total SOS Events: {{ total_sos }}</li>
+      </ul>
+  </div>
+
+  <div class="card">
+      <h2>Legend</h2>
+      <p>
+          <span class="pill pill-ok">HR / SpO₂ Healthy</span>
+          <span class="pill pill-warn">Borderline</span>
+          <span class="pill pill-bad">Critical / Missing</span>
+      </p>
+      <p>Charts below show per-worker presence, absence, and SOS counts.</p>
+  </div>
+</div>
+
+<div class="grid-wide">
+  <div class="card">
+      <h2>Attendance per Worker</h2>
+      <canvas id="attendanceChart"></canvas>
+  </div>
+  <div class="card">
+      <h2>SOS Events per Worker</h2>
+      <canvas id="sosChart"></canvas>
+  </div>
+</div>
+
+<div class="grid-wide" style="margin-top: 20px;">
+  <div class="card">
+      <h2>Worker Health & Presence</h2>
+      <table>
+          <tr>
+              <th>Worker</th>
+              <th>Device</th>
+              <th>Present</th>
+              <th>Absent</th>
+              <th>Heart Rate</th>
+              <th>SpO₂</th>
+              <th>SOS</th>
+          </tr>
+          {% for w in per_worker %}
+          {% set hr = w.heart_rate %}
+          {% set sp = w.spo2 %}
+          {% if hr is not none and hr >= 60 and hr <= 100 and sp is not none and sp >= 95 %}
+              {% set cls = "pill-ok" %}
+          {% elif hr is not none and sp is not none %}
+              {% set cls = "pill-warn" %}
+          {% else %}
+              {% set cls = "pill-bad" %}
+          {% endif %}
+          <tr>
+              <td>{{ w.name }}</td>
+              <td>{{ w.device_id }}</td>
+              <td>{{ w.present }}</td>
+              <td>{{ w.absent }}</td>
+              <td><span class="pill {{ cls }}">{{ hr if hr is not none else "--" }}</span></td>
+              <td><span class="pill {{ cls }}">{{ sp if sp is not none else "--" }}</span></td>
+              <td>{{ w.sos }}</td>
+          </tr>
+          {% endfor %}
+      </table>
+  </div>
+
+  <div class="card">
+      <h2>Last Known Location</h2>
+      <div id="map"></div>
+  </div>
+</div>
+
+<script>
+  // ---- Chart data from Flask ----
+  const workerNames = {{ worker_names|tojson }};
+  const presents = {{ presents|tojson }};
+  const absents = {{ absents|tojson }};
+  const soses = {{ soses|tojson }};
+  const markers = {{ marker_data|tojson }};
+
+  // ---- Attendance stacked bar ----
+  const ctxA = document.getElementById('attendanceChart').getContext('2d');
+  new Chart(ctxA, {
+      type: 'bar',
+      data: {
+          labels: workerNames,
+          datasets: [
+              {
+                  label: 'Present',
+                  data: presents,
+              },
+              {
+                  label: 'Absent',
+                  data: absents,
+              }
+          ]
+      },
+      options: {
+          responsive: true,
+          plugins: {
+              legend: { position: 'top' },
+              title: { display: false }
+          },
+          scales: {
+              x: { stacked: true },
+              y: { stacked: true, beginAtZero: true }
+          }
+      }
+  });
+
+  // ---- SOS bar chart ----
+  const ctxS = document.getElementById('sosChart').getContext('2d');
+  new Chart(ctxS, {
+      type: 'bar',
+      data: {
+          labels: workerNames,
+          datasets: [
+              {
+                  label: 'SOS Count',
+                  data: soses,
+              }
+          ]
+      },
+      options: {
+          responsive: true,
+          plugins: {
+              legend: { display: false },
+              title: { display: false }
+          },
+          scales: {
+              y: { beginAtZero: true }
+          }
+      }
+  });
+
+  // ---- Leaflet map with last locations ----
+  let mapCenter = [11.0, 77.0];
+  if (markers.length > 0) {
+      mapCenter = [markers[0].lat, markers[0].lon];
+  }
+  const map = L.map('map').setView(mapCenter, 14);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
+
+  markers.forEach(m => {
+      const popupHtml = `
+          <b>${m.name}</b> (${m.device_id})<br>
+          Present: ${m.present}, Absent: ${m.absent}<br>
+          SOS: ${m.sos}<br>
+          Lat: ${m.lat.toFixed(5)}, Lon: ${m.lon.toFixed(5)}
+      `;
+      L.marker([m.lat, m.lon]).addTo(map).bindPopup(popupHtml);
+  });
+</script>
+
+{% endblock %}

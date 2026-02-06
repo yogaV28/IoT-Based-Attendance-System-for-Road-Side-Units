@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block page_title %}Alerts & SOS{% endblock %}
+{% block page_subtitle %}Critical events raised by workers from the field.{% endblock %}
+
+{% block content %}
+<div class="card glass-card">
+  <div class="card-header">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>Recent SOS Events
+  </div>
+  <div class="card-body">
+    {% if sos_list %}
+    <ul class="timeline">
+      {% for s in sos_list %}
+      <li class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="d-flex justify-content-between">
+            <div>
+              <strong>{{ Worker.query.get(s.worker_id).name }}</strong>
+              <span class="badge bg-danger-subtle text-danger ms-2">
+                <i class="bi bi-broadcast me-1"></i>SOS
+              </span>
+            </div>
+            <small class="text-muted">{{ s.timestamp }}</small>
+          </div>
+          <div class="small text-muted">
+            {{ "%.5f"|format(s.lat or 0) }},
+            {{ "%.5f"|format(s.lon or 0) }}
+          </div>
+          <div class="mt-1">{{ s.message }}</div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="text-muted fst-italic mb-0">No SOS events logged yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block page_title %}Workers & Health{% endblock %}
+{% block page_subtitle %}Manage devices, profiles, and latest vitals from ESP wearables.{% endblock %}
+
+{% block content %}
+<div class="card glass-card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-person-plus-fill me-2"></i>Add Worker</span>
+  </div>
+  <div class="card-body">
+    <form method="post" class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label">Name</label>
+        <input class="form-control" name="name" placeholder="Worker Name" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Device ID</label>
+        <input class="form-control" name="device_id" placeholder="ESP Device ID" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Role</label>
+        <input class="form-control" name="role" placeholder="Role">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Phone</label>
+        <input class="form-control" name="phone" placeholder="+91...">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Blood Group</label>
+        <input class="form-control" name="blood_group" placeholder="O+">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Emergency Contact</label>
+        <input class="form-control" name="emergency_contact" placeholder="Name / Number">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Fingerprint</label>
+        <input class="form-control" name="fingerprint" placeholder="Fingerprint ID or data">
+      </div>
+      <div class="col-12">
+        <button class="btn btn-primary">
+          <i class="bi bi-save2 me-1"></i>Save Worker
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card glass-card">
+  <div class="card-header">
+    <i class="bi bi-people-fill me-2"></i>Registered Workers
+  </div>
+  <div class="card-body table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Device ID</th>
+          <th>Role</th>
+          <th>Phone</th>
+          <th>Blood</th>
+          <th>Fingerprint</th>
+          <th>Latest HR / SpO₂</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in workers %}
+        <tr>
+          <td>{{ w.name }}</td>
+          <td><span class="badge bg-dark-subtle text-dark">{{ w.device_id }}</span></td>
+          <td>{{ w.role }}</td>
+          <td>{{ w.phone }}</td>
+          <td><span class="badge bg-danger-subtle text-danger">{{ w.blood_group }}</span></td>
+          <td class="small">{{ w.fingerprint or "—" }}</td>
+          <td>
+            {% if latest_health[w.id] %}
+              <span class="badge bg-success-subtle text-success">
+                <i class="bi bi-heart-pulse me-1"></i>{{ latest_health[w.id].heart_rate }} bpm
+              </span>
+              <span class="badge bg-info-subtle text-info ms-1">
+                <i class="bi bi-droplet-half me-1"></i>{{ latest_health[w.id].spo2 }} %
+              </span>
+            {% else %}
+              <span class="text-muted fst-italic">No data yet</span>
+            {% endif %}
+          </td>
+          <td>
+            <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#editModal{{ w.id }}">
+              <i class="bi bi-pencil-square"></i> Edit
+            </button>
+            <form method="post" action="{{ url_for('delete_worker', worker_id=w.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete {{ w.name }}?');">
+              <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash"></i> Remove
+              </button>
+            </form>
+          </td>
+          <!-- Edit Modal -->
+          <div class="modal fade" id="editModal{{ w.id }}" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">Edit {{ w.name }}</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="post" action="{{ url_for('edit_worker', worker_id=w.id) }}">
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label">Device ID</label>
+                      <input type="text" class="form-control" name="device_id" value="{{ w.device_id }}" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label">Role</label>
+                      <input type="text" class="form-control" name="role" value="{{ w.role or '' }}">
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted fst-italic">
+            No workers added yet.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
